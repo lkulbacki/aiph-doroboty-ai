@@ -19,6 +19,8 @@ import { SettingsPage, PrivacyPage } from "./settings";
 import { CasePage } from "./case";
 import { EditaurusComponentsPage } from "@/features/editaurus/components-page";
 
+import { ConsentBanner } from "../analytics/consent-controls";
+
 function AppRoutes() {
   return (
     <Routes>
@@ -155,6 +157,7 @@ export function App() {
     <PrototypeProvider>
       <HashRouter>
         <AppRoutes />
+        <ConsentBanner />
       </HashRouter>
     </PrototypeProvider>
   );

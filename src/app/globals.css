@@ -15,6 +15,7 @@
 @import "./editaurus-workspace.css";
 @import "./candidate-hero.css";
 @import "./interactions.css";
+@import "./consent.css";
 
 @theme inline {
   --color-background: var(--background);

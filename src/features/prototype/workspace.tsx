@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { usePostHog } from "@posthog/react";
+import { usePostHog } from "../analytics/client";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router";
 import { CheckCircle2, FileText } from "lucide-react";
 import { HeroLink } from "@/components/editaurus/hero-button";

@@ -110,6 +110,7 @@ export function Shell() {
       clearFeedback();
       main.current?.focus();
       window.scrollTo(0, 0);
+      main.current?.closest<HTMLElement>("[data-app-shell]")?.scrollTo(0, 0);
       lastPath.current = pathname;
     }
   }, [pathname, clearFeedback]);
@@ -145,7 +146,7 @@ export function Shell() {
     </>
   );
   return (
-    <div className="min-h-dvh bg-background text-foreground">
+    <div data-app-shell className="min-h-dvh bg-background text-foreground">
       <a
         href="#main"
         className="skip-link"
@@ -393,6 +394,7 @@ export function Shell() {
             <Link to="/oferty">Oferty</Link>
             <Link to="/metodologia">Metodologia</Link>
             <Link to="/polityka-prywatnosci">Prywatność</Link>
+            <Link to="/app/settings">Ustawienia prywatności</Link>
             <Link to="/auth/sign-in">
               Strefa case <ArrowUpRight size={15} aria-hidden="true" />
             </Link>

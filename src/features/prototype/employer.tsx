@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from "react";
-import { usePostHog } from "@posthog/react";
+import { usePostHog } from "../analytics/client";
 import { Link, useNavigate, useParams } from "react-router";
 import { EditaurusTextarea } from "@/components/editaurus/textarea";
 import { HeroButton, HeroLink } from "@/components/editaurus/hero-button";

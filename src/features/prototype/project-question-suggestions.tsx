@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { usePostHog } from "@posthog/react";
+import { usePostHog } from "../analytics/client";
 import { SecondaryButton } from "@/components/editaurus/secondary-button";
 import { suggestQuestions } from "./project-ai-client";
 

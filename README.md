@@ -86,28 +86,54 @@ token, never a personal API key) and `VITE_PUBLIC_POSTHOG_HOST`
 or in `.env.local` for an explicit local analytics test. Without both values,
 participant startup and the local AI workflow remain available without analytics.
 
-Autocapture, hash-route pageviews (including record IDs), named product events and
-session replay are enabled. Public interface text, controls and layout remain
-visible. Fields, editable content, personal profile displays, CVs, application
-answers, AI summaries/transcripts and recruiting notes are excluded with
-`ph-no-capture` markers and the replay block selector. New consumers rendering
-private content must apply that marker too; input masking does not protect read
-views by itself. DOM attributes that may carry content are scrubbed, and URL
-query values (including hash-route queries) are removed before event/replay
-transport. Record IDs use the application's non-personal ID contract.
+The nonmodal bottom banner and `/#/app/settings` → “Prywatność i analityka”
+control analytics (pageviews, clicks/autocapture, product events) and session
+replay independently. Both default off. All three banner actions have equal
+visual weight, including refusal. A permanent footer link opens privacy settings
+without choosing a persona. Only explicit saving grants consent; ignoring,
+scrolling or leaving never does. Refusal hides the banner across visits too.
 
-Anonymous browser IDs persist under a fresh analytics namespace so navigation,
-funnels and recordings can be correlated across reloads without importing older
-persona identities. No profile names or personal properties are sent. Browser
-error/console logs, network bodies/headers, audio/video/documents and canvas are
-not recorded. AI telemetry is restricted to operational numbers/booleans and
-UUID context; fixed server operation/status logs remain. Do Not Track skips SDK
-initialization entirely. Project replay sampling and browser blocking can still
-affect recording availability.
+Preferences contain only versioned booleans under
+`doroboty-posthog-consent-v1`, independently of scenario import/export/reset.
+Storage events synchronize tabs; focus/pageshow/visibility refresh handles resumed
+pages. BroadcastChannel also propagates fail-closed denial when preference
+writes fail. GPC or Do Not Track overrides saved choices and settings show both purposes
+off. Unavailable storage fails closed with recovery guidance; preferences may not
+survive a visit; if an older grant cannot be removed either, clear site data before
+reloading. Clearing preferences prompts again.
+
+The SDK and bundled recorder load lazily after saved consent. Product calls before
+consent are discarded, without an event queue. SDK identifiers are memory-only;
+there is no cross-reload visitor correlation. Each effective preference change
+starts a fresh instance and discards old recorder, batch and retry queues before
+shutdown. That can also discard pending events of a purpose still enabled. The
+small `sdk-lifecycle.ts` adapter relies on the pinned `posthog-js` 1.455.4 lifecycle;
+SDK upgrades must rerun real transport, retry, recorder and masking tests. Merely
+calling opt-out is insufficient, and default shutdown flushes pending data:
+see [PostHog data collection](https://posthog.com/docs/privacy/data-collection) and
+[SDK reference](https://posthog.com/docs/libraries/js/reference).
+
+Public interface text/controls remain visible in consented replay. Fields,
+editable content, personal profiles, CVs, answers, AI summaries/transcripts and
+recruiting notes stay excluded with `ph-no-capture` and replay selectors. New
+private read views must apply the marker; input masking alone is insufficient.
+Content-bearing DOM attributes and URL queries (including hash-route queries) are
+scrubbed. Non-personal record IDs remain. Browser errors/console, network
+bodies/headers, audio/video/documents and canvas are excluded. Consent never
+relaxes these controls. Replay sampling/browser blocking can affect availability.
 
 Use synthetic data only. PostHog receives connection/browser metadata; this is
-not anonymous processing. Removing both variables and rebuilding disables
-analytics; it does not delete previously collected data.
+not anonymous processing. Withdrawal stops optional browser collection and drops
+unsent work, but cannot recall already-dispatched requests or automatically delete
+previously collected data. Server AI operational metrics/logs and explicitly
+requested OpenRouter calls remain separate from optional browser consent.
+Removing both configuration variables and rebuilding disables browser analytics.
+
+`posthog-consent.spec.ts` exercises a second production build on port 3107 with a
+synthetic token and intercepted PostHog endpoint; no real project is contacted.
+Existing application journeys on 3106 start with an explicit remembered refusal;
+consent journeys on 3107 start fresh. The normal preview remains on 3106. Run `./scripts/verify` for the full gate or
+`npx playwright test tests/e2e/posthog-consent.spec.ts` for the consent journeys.
 
 Production and Preview share the PostHog project. Set
 `VITE_PUBLIC_POSTHOG_ENVIRONMENT=production` for Vercel Production and `preview`
