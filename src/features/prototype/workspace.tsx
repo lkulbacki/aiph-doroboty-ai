@@ -52,8 +52,8 @@ export function PersonPicker() {
       <div className="grid gap-5 sm:grid-cols-2">
         {people.map((person) => (
           <article key={person.id} className="editaurus-panel editaurus-person-card">
-            <h2 className="editaurus-person-name">{person.name}</h2>
-            <p className="editaurus-person-headline">{person.headline}</p>
+            <h2 className="editaurus-person-name ph-no-capture">{person.name}</h2>
+            <p className="editaurus-person-headline ph-no-capture">{person.headline}</p>
             <SecondaryButton
               onClick={() => {
                 run({ type: "select_person", id: person.id });
@@ -66,7 +66,7 @@ export function PersonPicker() {
                 );
               }}
             >
-              Wejdź jako {person.name}
+              Wejdź jako <span className="ph-no-capture">{person.name}</span>
             </SecondaryButton>
           </article>
         ))}
@@ -113,7 +113,9 @@ export function WorkspaceHome() {
   );
   return (
     <section className="editaurus-applications editaurus-overview">
-      <PageTitle>Witaj, {person.name.split(" ")[0]}</PageTitle>
+      <PageTitle>
+        Witaj, <span className="ph-no-capture">{person.name.split(" ")[0]}</span>
+      </PageTitle>
       <div className="grid gap-5 sm:grid-cols-3">
         {[
           ["Aplikacje", applications.length],
@@ -178,10 +180,10 @@ export function ProfilePage({ preview = false }: { preview?: boolean }) {
           </SecondaryButton>
         }
       >
-        {preview ? person.name : "Twój profil"}
+        {preview ? <span className="ph-no-capture">{person.name}</span> : "Twój profil"}
       </PageTitle>
       {preview ? (
-        <div className="editaurus-panel editaurus-profile-panel space-y-4">
+        <div className="editaurus-panel editaurus-profile-panel space-y-4 ph-no-capture">
           <h2>{person.headline}</h2>
           <p>{person.location}</p>
           <p>{person.bio}</p>
@@ -393,7 +395,7 @@ export function ApplyPage() {
           <header className="application-form-intro">
             <h2 id="application-form-title">Twoja aplikacja</h2>
             <p>
-              Aplikujesz jako <strong>{person.name}</strong>.
+              Aplikujesz jako <strong className="ph-no-capture">{person.name}</strong>.
             </p>
           </header>
           <section className="application-form-section" aria-labelledby="application-cv-title">
@@ -509,7 +511,7 @@ export function ApplyPage() {
               </p>
             )}
             {voiceError && (
-              <p className="editaurus-form-error" role="alert">
+              <p className="editaurus-form-error ph-no-capture" role="alert">
                 {voiceError}
               </p>
             )}
@@ -615,7 +617,11 @@ export function ApplicationsPage({ employer = false }: { employer?: boolean }) {
               <div>
                 <h2>
                   <Link to={`${employer ? "/app/kandydaci" : "/app/aplikacje"}/${application.id}`}>
-                    {employer ? application.candidateName : application.jobTitle}
+                    {employer ? (
+                      <span className="ph-no-capture">{application.candidateName}</span>
+                    ) : (
+                      application.jobTitle
+                    )}
                   </Link>
                 </h2>
                 <p>
@@ -626,7 +632,9 @@ export function ApplicationsPage({ employer = false }: { employer?: boolean }) {
               </div>
               <p className="editaurus-application-stage">{stageLabels[application.stage]}</p>
               <MatchScore score={application.score} />
-              {employer && <p className="editaurus-candidate-summary">{application.summary}</p>}
+              {employer && (
+                <p className="editaurus-candidate-summary ph-no-capture">{application.summary}</p>
+              )}
             </article>
           ))
         ) : (

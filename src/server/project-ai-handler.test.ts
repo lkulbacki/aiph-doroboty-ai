@@ -71,9 +71,9 @@ describe("hosted project AI HTTP boundary", () => {
 
   it("passes validated PostHog context through the hosted boundary", async () => {
     const trace = {
-      distinctId: "candidate-example",
-      sessionId: "session-example",
-      traceId: "trace-example",
+      distinctId: "11111111-1111-4111-8111-111111111111",
+      sessionId: "22222222-2222-4222-8222-222222222222",
+      traceId: "33333333-3333-4333-8333-333333333333",
     };
     const response = await handleProjectAi(
       "questions",

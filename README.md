@@ -86,14 +86,28 @@ token, never a personal API key) and `VITE_PUBLIC_POSTHOG_HOST`
 or in `.env.local` for an explicit local analytics test. Without both values,
 participant startup and the local AI workflow remain available without analytics.
 
-The wizard's React provider tracks named product events, synthetic persona IDs
-and roles, browser errors/logs, and server AI model, timing, token/cost and status
-metadata linked through trace headers. AI prompts, recordings, transcripts and
-generated responses are excluded from telemetry; edited names and custom job
-functions are not sent. Autocapture text/attributes are masked and session replay
-is disabled. Do Not Track is respected by the browser SDK. Use synthetic data
-only; PostHog receives browser/network metadata. Removing both variables and
-rebuilding disables instrumentation. This does not delete earlier collected data.
+Autocapture, hash-route pageviews (including record IDs), named product events and
+session replay are enabled. Public interface text, controls and layout remain
+visible. Fields, editable content, personal profile displays, CVs, application
+answers, AI summaries/transcripts and recruiting notes are excluded with
+`ph-no-capture` markers and the replay block selector. New consumers rendering
+private content must apply that marker too; input masking does not protect read
+views by itself. DOM attributes that may carry content are scrubbed, and URL
+query values (including hash-route queries) are removed before event/replay
+transport. Record IDs use the application's non-personal ID contract.
+
+Anonymous browser IDs persist under a fresh analytics namespace so navigation,
+funnels and recordings can be correlated across reloads without importing older
+persona identities. No profile names or personal properties are sent. Browser
+error/console logs, network bodies/headers, audio/video/documents and canvas are
+not recorded. AI telemetry is restricted to operational numbers/booleans and
+UUID context; fixed server operation/status logs remain. Do Not Track skips SDK
+initialization entirely. Project replay sampling and browser blocking can still
+affect recording availability.
+
+Use synthetic data only. PostHog receives connection/browser metadata; this is
+not anonymous processing. Removing both variables and rebuilding disables
+analytics; it does not delete previously collected data.
 
 Local checks and successful deployment do not prove dashboard event receipt.
 

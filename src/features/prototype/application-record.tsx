@@ -55,11 +55,13 @@ export function ApplicationRecord({
             {candidate ? "Moje aplikacje" : "Kandydaci"}
           </BackLink>
           <span aria-hidden="true">/</span>
-          <span aria-current="page">{title}</span>
+          <span aria-current="page" className={candidate ? undefined : "ph-no-capture"}>
+            {title}
+          </span>
         </nav>
-        <h1>{title}</h1>
+        <h1 className={candidate ? undefined : "ph-no-capture"}>{title}</h1>
         <div className="record-meta">
-          <span>
+          <span className="ph-no-capture">
             {context} · {companyName}
           </span>
           <span className="record-stage" tabIndex={-1} ref={statusRef}>
@@ -84,10 +86,10 @@ export function ApplicationRecord({
               content: (
                 <>
                   <h3>Przesłana aplikacja</h3>
-                  <p>{application.answer}</p>
+                  <p className="ph-no-capture">{application.answer}</p>
                   {projectResponse && (
                     <section
-                      className="project-response-card mt-6"
+                      className="project-response-card mt-6 ph-no-capture"
                       aria-labelledby="record-project-title"
                     >
                       <h3 id="record-project-title">Odpowiedź projektowa</h3>
@@ -152,13 +154,15 @@ export function ApplicationRecord({
                 id: `${index}-${event.at}`,
                 title: stageLabels[event.stage],
                 dateTime: event.at,
-                content: event.note || undefined,
+                content: event.note ? (
+                  <span className="ph-no-capture">{event.note}</span>
+                ) : undefined,
               }))}
             />
           </section>
           <section className="record-summary" aria-labelledby="summary-heading">
             <h2 id="summary-heading">Podsumowanie</h2>
-            <p>{application.summary}</p>
+            <p className="ph-no-capture">{application.summary}</p>
           </section>
         </aside>
       </div>

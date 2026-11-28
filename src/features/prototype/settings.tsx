@@ -143,11 +143,13 @@ export function PrivacyPage() {
           transkrypcję do przygotowania podsumowania.
         </p>
         <p>
-          Jeśli PostHog jest skonfigurowany, zbiera zdarzenia działań, identyfikator i rolę
-          przykładowej osoby, błędy i logi przeglądarki oraz techniczne metryki wywołań AI. Nie
-          wysyłamy do analityki nagrań, transkrypcji, treści zapytań i odpowiedzi AI ani edytowanych
-          imion i nazwisk. Treść i atrybuty elementów są maskowane, a nagrywanie sesji jest
-          wyłączone. Analityka przeglądarki respektuje sygnał „Do Not Track”.
+          Jeśli PostHog jest skonfigurowany, zbiera kliknięcia, przejścia między ekranami, zdarzenia
+          działań i nagrania sesji. Publiczne elementy interfejsu pozostają widoczne, a pola
+          formularzy, dane profilu, CV, odpowiedzi, podsumowania i notatki są ukryte przed analityką
+          i nagrywaniem. Nie wysyłamy wartości wyszukiwania, treści AI, nagrań głosowych ani logów i
+          błędów przeglądarki. Losowy identyfikator przeglądarki pozwala powiązać działania;
+          dostawca widzi adres IP połączenia. „Do Not Track” wyłącza analitykę. Zmiana ustawień nie
+          usuwa wcześniejszych danych.
         </p>
         <p>
           Możesz usunąć zmiany przyciskiem „Resetuj scenariusz” w ustawieniach lub wyczyścić dane

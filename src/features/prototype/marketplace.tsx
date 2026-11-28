@@ -391,7 +391,10 @@ export function JobsPage() {
                   const label = key === "minSalary" ? `Od ${value} zł/mies.` : String(value);
                   return (
                     <button
-                      className="pp-filter-chip"
+                      className={cn(
+                        "pp-filter-chip",
+                        (key === "query" || key === "location") && "ph-no-capture",
+                      )}
                       key={key}
                       aria-label={`Usuń filtr: ${label}`}
                       ref={(element) => {

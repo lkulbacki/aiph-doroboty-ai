@@ -12,7 +12,7 @@ export type AiObserver = {
   shutdown: () => Promise<void>;
 };
 
-const aiId = /^[A-Za-z0-9_~.@()!':|-]+$/;
+const aiId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function headerValue(value: string | null | undefined) {
   return value?.trim() || null;
@@ -26,7 +26,7 @@ export function readAiCallContext(getHeader: (name: string) => string | null | u
     !distinctId ||
     !sessionId ||
     !traceId ||
-    distinctId.length > 200 ||
+    !aiId.test(distinctId) ||
     !aiId.test(sessionId) ||
     !aiId.test(traceId)
   )
@@ -51,7 +51,7 @@ export function createAiObserver(env: Record<string, string | undefined>): AiObs
 
   const posthog = new PostHog(token, {
     host,
-    privacyMode: false,
+    privacyMode: true,
     flushAt: 1,
     flushInterval: 0,
     requestTimeout: 2_000,
@@ -68,7 +68,9 @@ export function createAiObserver(env: Record<string, string | undefined>): AiObs
           properties: {
             $ai_trace_id: context.traceId,
             $ai_session_id: context.sessionId,
-            ...properties,
+            $process_person_profile: false,
+            $geoip_disable: true,
+            ...safeGenerationProperties(properties),
           },
         });
       } catch {
@@ -82,4 +84,24 @@ export function createAiObserver(env: Record<string, string | undefined>): AiObs
       await posthog.shutdown(3_000).catch(() => {});
     },
   };
+}
+
+function safeGenerationProperties(properties: Record<string, unknown>) {
+  const safe: Record<string, unknown> = {};
+  for (const key of [
+    "$ai_latency",
+    "$ai_http_status",
+    "$ai_input_tokens",
+    "$ai_output_tokens",
+    "$ai_total_cost_usd",
+    "$ai_max_tokens",
+    "$ai_temperature",
+  ]) {
+    const value = properties[key];
+    if (typeof value === "number" && Number.isFinite(value)) safe[key] = value;
+  }
+  for (const key of ["$ai_is_error", "$ai_cost_passthrough"]) {
+    if (typeof properties[key] === "boolean") safe[key] = properties[key];
+  }
+  return safe;
 }

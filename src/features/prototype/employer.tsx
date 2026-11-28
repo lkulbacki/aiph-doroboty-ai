@@ -36,7 +36,15 @@ export function EmployerJobs() {
               <div className="editaurus-employer-job-inner">
                 <div>
                   <h2>
-                    <Link to={`/app/oferty/${job.id}`}>{job.title}</Link>
+                    <Link to={`/app/oferty/${job.id}`}>
+                      <span
+                        className={
+                          job.publicationStatus === "published" ? undefined : "ph-no-capture"
+                        }
+                      >
+                        {job.title}
+                      </span>
+                    </Link>
                   </h2>
                   <p className="editaurus-employer-job-meta">
                     {state.applications.filter((x) => x.jobId === job.id).length} aplikacji ·{" "}
@@ -216,7 +224,7 @@ export function EmployerJobEditor() {
         {generated && (
           <section className="editaurus-job-proposal">
             <h2 className="mb-4">Propozycja opisu</h2>
-            <p className="whitespace-pre-wrap">{generated}</p>
+            <p className="whitespace-pre-wrap ph-no-capture">{generated}</p>
             <SecondaryButton
               type="button"
               className="mt-5"

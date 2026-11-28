@@ -66,7 +66,7 @@ export function ProjectQuestionSuggestions({
       </p>
       {pending && <p role="status">Przygotowujemy propozycje pytań…</p>}
       {error && (
-        <p role="alert" className="editaurus-form-error">
+        <p role="alert" className="editaurus-form-error ph-no-capture">
           {error}
         </p>
       )}
@@ -82,7 +82,7 @@ export function ProjectQuestionSuggestions({
                   checked={selection === question}
                   onChange={() => setSelection(question)}
                 />
-                <span>{question}</span>
+                <span className="ph-no-capture">{question}</span>
               </label>
             ))}
           </fieldset>
