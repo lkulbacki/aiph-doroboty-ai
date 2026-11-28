@@ -100,3 +100,16 @@ and minimal server operational telemetry remain outside optional browser consent
 No merge, manual deployment, dashboard receipt, legal approval or publication is
 claimed. Environment files, access credentials and the existing local
 `posthog-session-log.jsonl` are excluded from commits.
+
+## CI follow-up: explicit test server binding
+
+GitHub Actions run 46191976369 passed compilation and all 61 unit tests, then
+timed out waiting for the consent preview server. Its command used Vite's default
+localhost binding while Playwright polled 127.0.0.1. The main preview already binds
+IPv4 explicitly. Add the same explicit host to the consent preview so Linux's
+localhost resolution cannot leave the server listening only on IPv6. This is a
+test-harness correction; FEATURES was reviewed and needs no behavioral update.
+
+Acceptance: run the full verification with CI settings and confirm the new
+GitHub Actions run passes, including participant packaging. No application or
+consent-policy changes, merge or manual deployment.

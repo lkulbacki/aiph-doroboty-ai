@@ -37,7 +37,7 @@ export default defineConfig({
     },
     {
       command:
-        "npm exec vite build -- --mode consent-test --outDir artifacts/consent-build && npm exec vite preview -- --outDir artifacts/consent-build --port 3107 --strictPort",
+        "npm exec vite build -- --mode consent-test --outDir artifacts/consent-build && npm exec vite preview -- --host 127.0.0.1 --outDir artifacts/consent-build --port 3107 --strictPort",
       url: "http://127.0.0.1:3107",
       reuseExistingServer: false,
       env: {
