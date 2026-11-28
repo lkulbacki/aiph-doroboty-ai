@@ -1,3 +1,4 @@
+import { analyticsEnvironment } from "../features/analytics/environment.js";
 import { PostHog } from "posthog-node";
 
 export type AiCallContext = {
@@ -66,6 +67,7 @@ export function createAiObserver(env: Record<string, string | undefined>): AiObs
           distinctId: context.distinctId,
           event: "$ai_generation",
           properties: {
+            environment: analyticsEnvironment(env.VITE_PUBLIC_POSTHOG_ENVIRONMENT),
             $ai_trace_id: context.traceId,
             $ai_session_id: context.sessionId,
             $process_person_profile: false,

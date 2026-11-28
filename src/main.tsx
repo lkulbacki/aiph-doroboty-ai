@@ -2,7 +2,8 @@ import { PostHogProvider } from "@posthog/react";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import posthog from "posthog-js";
-import { allowsAnalytics, privacyConfig } from "./features/analytics/privacy";
+import { allowsAnalytics, privacyConfigForEnvironment } from "./features/analytics/privacy";
+import { analyticsEnvironment } from "./features/analytics/environment";
 import { App } from "./features/prototype/app";
 import "./app/globals.css";
 
@@ -12,7 +13,9 @@ const posthogHost = import.meta.env.VITE_PUBLIC_POSTHOG_HOST;
 if (posthogToken && posthogHost && allowsAnalytics(navigator.doNotTrack)) {
   posthog.init(posthogToken, {
     api_host: posthogHost,
-    ...privacyConfig,
+    ...privacyConfigForEnvironment(
+      analyticsEnvironment(import.meta.env.VITE_PUBLIC_POSTHOG_ENVIRONMENT),
+    ),
   });
 } else if (import.meta.env.DEV && (!posthogToken || !posthogHost)) {
   const missingVariable = posthogToken

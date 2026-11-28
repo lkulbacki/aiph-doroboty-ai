@@ -94,3 +94,17 @@ it("skips SDK initialization when Do Not Track is requested", () => {
   expect(allowsAnalytics("0")).toBe(true);
   expect(allowsAnalytics(null)).toBe(true);
 });
+
+it("labels every event and replay batch without allowing event properties to override the environment", async () => {
+  const { privacyConfigForEnvironment } = await import("./privacy");
+  for (const environment of ["production", "preview", "development"] as const) {
+    const filter = privacyConfigForEnvironment(environment).before_send;
+    if (typeof filter !== "function") throw new Error("Expected a send filter");
+    for (const name of ["$pageview", "$autocapture", "profile_updated", "$snapshot"]) {
+      expect(
+        filter(event(name, { environment: "wrong", answer: "Private" }))?.properties.environment,
+      ).toBe(environment);
+    }
+    expect(filter(event("$exception"))).toBeNull();
+  }
+});

@@ -109,6 +109,18 @@ Use synthetic data only. PostHog receives connection/browser metadata; this is
 not anonymous processing. Removing both variables and rebuilding disables
 analytics; it does not delete previously collected data.
 
+Production and Preview share the PostHog project. Set
+`VITE_PUBLIC_POSTHOG_ENVIRONMENT=production` for Vercel Production and `preview`
+for Vercel Preview; local/unknown values resolve to `development`. These labels
+are compiled into the frontend, so do not use Vite's `MODE` to distinguish the two
+Vercel targets: both are production builds. Every browser event and replay batch
+carries `environment`; server AI events and log attributes/resources carry the
+same label. Filter Live Events and funnels by `environment = production` or
+`environment = preview`. For Session Replay, use a recorded event filter such as
+`$pageview` with that property. Unfiltered reports include both environments;
+this label does not create separate PostHog projects or relabel historical data.
+Vercel configuration changes apply to new deployments only.
+
 Local checks and successful deployment do not prove dashboard event receipt.
 
 ## Build and verify

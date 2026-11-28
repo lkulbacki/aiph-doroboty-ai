@@ -197,3 +197,16 @@ export const privacyConfig: Partial<PostHogConfig> = {
   },
   before_send: sanitizeEvent,
 };
+
+export function privacyConfigForEnvironment(
+  environment: "production" | "preview" | "development",
+): Partial<PostHogConfig> {
+  return {
+    ...privacyConfig,
+    before_send: (event) => {
+      const sanitized = sanitizeEvent(event);
+      if (sanitized) sanitized.properties.environment = environment;
+      return sanitized;
+    },
+  };
+}

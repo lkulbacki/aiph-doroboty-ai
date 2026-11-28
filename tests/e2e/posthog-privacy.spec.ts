@@ -47,7 +47,7 @@ test("autocapture and route funnels work while replay hides private regions", as
   await page.addScriptTag({
     content: `${policy}
     if (allowsAnalytics(navigator.doNotTrack)) window.posthog.init('phc_synthetic_privacy_test', {
-      ...privacyConfig, opt_out_useragent_filter: true, api_host: 'https://posthog.invalid', disable_compression: true,
+      ...privacyConfigForEnvironment("preview"), opt_out_useragent_filter: true, api_host: 'https://posthog.invalid', disable_compression: true,
       request_batching: false,
       session_recording: { ...privacyConfig.session_recording, compress_events: false },
       loaded: (client) => client.startSessionRecording({ sampling: true }),
@@ -90,6 +90,7 @@ test("autocapture and route funnels work while replay hides private regions", as
   expect(combined).not.toContain("$exception");
   expect(combined).toContain("$autocapture");
   expect(combined).toContain("$elements_chain");
+  expect(combined).toContain('"environment":"preview"');
 });
 
 test("Do Not Track prevents product and replay ingestion", async ({ page }) => {
@@ -110,7 +111,7 @@ test("Do Not Track prevents product and replay ingestion", async ({ page }) => {
   await page.addScriptTag({
     content: `${policy}
     if (allowsAnalytics(navigator.doNotTrack)) window.posthog.init('phc_synthetic_privacy_test', {
-      ...privacyConfig, api_host: 'https://posthog.invalid', opt_out_useragent_filter: true,
+      ...privacyConfigForEnvironment("preview"), api_host: 'https://posthog.invalid', opt_out_useragent_filter: true,
       request_batching: false,
       loaded: (client) => {
         client.startSessionRecording();
@@ -182,7 +183,7 @@ for (const audience of ["candidate", "employer"] as const) {
     await page.addScriptTag({
       content: `${policy}
       window.posthog.init('phc_synthetic_privacy_test', {
-        ...privacyConfig, api_host: 'https://posthog.invalid', opt_out_useragent_filter: true,
+        ...privacyConfigForEnvironment("preview"), api_host: 'https://posthog.invalid', opt_out_useragent_filter: true,
         disable_compression: true, request_batching: false,
         session_recording: { ...privacyConfig.session_recording, compress_events: false },
         loaded: (client) => client.startSessionRecording({ sampling: true }),
