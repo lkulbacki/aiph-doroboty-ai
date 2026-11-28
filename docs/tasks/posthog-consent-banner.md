@@ -36,10 +36,18 @@ are the upgrade contract for that adapter.
 
 ## Validation
 
-The full gate passed on the implementation revision before the final review
-adjustments: formatting, immutable design-system reference, lint, types, 61 unit
-tests, the baseline packet, build and 100 Chromium journeys. Final revision gate
-results are recorded below after execution. No real PostHog project was contacted:
+The final `./scripts/verify` passed on 2026-11-28 after all review fixes:
+formatting, immutable design-system reference integrity and six renderer tests,
+ESLint, TypeScript, 61 unit tests, the 120-journey baseline packet, static build
+and 101 Chromium journeys (including 12 new consent journeys). The final browser
+gate took 1.3 minutes. `git diff --check` also passed. Desktop and 320/390px banner
+screenshots were inspected; keyboard/focus, equal-weight refusal, reserved
+viewport geometry and the banner's Axe audit passed. The final implementation
+also verifies the permanent footer entry to settings without persona selection.
+
+Existing Rollup annotation/chunk-size warnings, terminal-color warnings and
+intentionally absent local PostHog configuration notices remain. No browser or OS
+dependencies were installed. No real PostHog project was contacted:
 consent tests build the actual app with a synthetic token, intercept every SDK
 endpoint and decode actual gzip/base64 ingestion payloads. Existing private-view
 SDK/recorder tests from PR #6 remain intact.
