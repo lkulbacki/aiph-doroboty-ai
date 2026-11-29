@@ -57,6 +57,23 @@ scope; behavioral and test boundaries remain as stated.
 | `/design-system/editaurus`                                                       | `src/features/editaurus`                                                             | Foundations and production-owner examples; contents/navigation, field/choice/dialog/recovery, row/pay/record/history/score and listing-filter guide. No scenario writes from specimens. |
 | `/metodologia`, `/polityka-prywatnosci`, `/app/case`, unknown/unavailable routes | Information pages, Shell/NotFound                                                    | Migrated information recipes and scoped Editaurus messages; original Polish content, recovery destinations and operator boundary retained.                                              |
 
+## Post-3B privacy extension (2026-11-28)
+
+The nonmodal bottom consent region and privacy section in `/app/settings` reuse
+EditaurusCheckbox over Base UI and SecondaryButton. Refusal/save/accept actions
+share the same recipe; the page scrolls in a reserved viewport above the banner,
+so its controls are not covered. The banner does not take initial focus or trap
+keyboard input; dismissal restores focus when its focused controls disappear.
+The privacy section remains available without persona selection, including in a
+scenario tab that cannot write scenario state. Consent has separate persistence.
+
+This is a locally verified extension, not part of the earlier 3B human acceptance
+or a newly accepted portable component API. Sources: `analytics/consent-controls`,
+`app/consent.css`, `prototype/settings`, `prototype/shell`. Evidence and limitations:
+[consent task](../../tasks/posthog-consent-banner.md). Catalog/reference-kit files
+remain unchanged; real screen-reader execution and human visual acceptance are
+separate.
+
 ## Component families and catalog coverage
 
 F IDs retain the stage 1 inventory mapping. `C` means a catalog specimen/guide,

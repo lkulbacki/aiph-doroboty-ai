@@ -1,3 +1,4 @@
+import { analyticsEnvironment } from "../features/analytics/environment.js";
 import { OTLPLogExporter } from "@opentelemetry/exporter-logs-otlp-http";
 import { resourceFromAttributes } from "@opentelemetry/resources";
 import { BatchLogRecordProcessor, LoggerProvider } from "@opentelemetry/sdk-logs";
@@ -33,7 +34,7 @@ export function createPostHogLogger(env: Record<string, string | undefined>): Po
   const provider = new LoggerProvider({
     resource: resourceFromAttributes({
       "service.name": "doroboty-ai-api",
-      "deployment.environment": env.NODE_ENV ?? "development",
+      "deployment.environment": analyticsEnvironment(env.VITE_PUBLIC_POSTHOG_ENVIRONMENT),
     }),
     processors: [
       new BatchLogRecordProcessor({
@@ -48,7 +49,14 @@ export function createPostHogLogger(env: Record<string, string | undefined>): Po
 
   function emit(severityText: "INFO" | "ERROR", body: string, attributes: LogAttributes) {
     try {
-      posthogLogger.emit({ severityText, body, attributes });
+      posthogLogger.emit({
+        severityText,
+        body,
+        attributes: {
+          ...attributes,
+          environment: analyticsEnvironment(env.VITE_PUBLIC_POSTHOG_ENVIRONMENT),
+        },
+      });
     } catch {
       // Log capture must not affect the API response.
     }

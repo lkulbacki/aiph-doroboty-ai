@@ -1,0 +1,91 @@
+/* Reserve viewport space instead of covering page controls with the banner. */
+html {
+  scroll-padding-bottom: var(--consent-space, 0px);
+}
+body:has(.consent-banner) [data-app-shell] {
+  height: calc(100dvh - var(--consent-space, 0px));
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+body:has(.consent-banner) :focus-visible {
+  scroll-margin-bottom: var(--consent-space, 0px);
+}
+.consent-banner {
+  position: fixed;
+  z-index: 30;
+  inset-inline: 12px;
+  bottom: 12px;
+  max-width: 1000px;
+  max-height: 45dvh;
+  overflow-y: auto;
+  margin-inline: auto;
+  padding: 16px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.consent-banner h2 {
+  margin: 0 0 4px;
+  font:
+    800 18px / 1.2 "DM Sans",
+    Arial,
+    sans-serif;
+}
+.consent-banner a,
+.consent-settings a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.consent-choices,
+.consent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 12px;
+}
+.consent-choice {
+  flex: 1 1 220px;
+}
+.consent-choice label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.consent-choice p {
+  font-size: 14px;
+  line-height: 1.4;
+}
+.consent-actions .editaurus-secondary-button {
+  flex: 1 1 140px;
+  min-height: 44px;
+  font-size: 14px;
+}
+@media (max-width: 520px) {
+  .consent-banner {
+    inset-inline: 8px;
+    bottom: 8px;
+    padding: 10px;
+  }
+  .consent-choices {
+    margin-top: 8px;
+    gap: 8px;
+  }
+  .consent-banner .consent-choice p {
+    font-size: 12px;
+  }
+  .consent-actions {
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .consent-actions .editaurus-secondary-button {
+    flex-basis: 110px;
+    padding: 6px 10px;
+    line-height: 18px;
+  }
+  .consent-choice {
+    flex-basis: 130px;
+  }
+}

@@ -1,5 +1,5 @@
 import { Autocomplete } from "@base-ui/react/autocomplete";
-import { usePostHog } from "@posthog/react";
+import { usePostHog } from "../analytics/client";
 import { Link, useLocation, useParams, useSearchParams } from "react-router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowUpRight, Users, MapPin, BriefcaseBusiness, Bookmark } from "lucide-react";
@@ -391,7 +391,10 @@ export function JobsPage() {
                   const label = key === "minSalary" ? `Od ${value} zł/mies.` : String(value);
                   return (
                     <button
-                      className="pp-filter-chip"
+                      className={cn(
+                        "pp-filter-chip",
+                        (key === "query" || key === "location") && "ph-no-capture",
+                      )}
                       key={key}
                       aria-label={`Usuń filtr: ${label}`}
                       ref={(element) => {

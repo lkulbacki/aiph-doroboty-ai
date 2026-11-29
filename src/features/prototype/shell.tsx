@@ -110,6 +110,7 @@ export function Shell() {
       clearFeedback();
       main.current?.focus();
       window.scrollTo(0, 0);
+      main.current?.closest<HTMLElement>("[data-app-shell]")?.scrollTo(0, 0);
       lastPath.current = pathname;
     }
   }, [pathname, clearFeedback]);
@@ -124,7 +125,7 @@ export function Shell() {
       <>
         {issue && (
           <Notice>
-            {issue}{" "}
+            <span className="ph-no-capture">{issue}</span>{" "}
             <Link className="underline" to="/app/settings">
               Ustawienia danych
             </Link>
@@ -132,7 +133,10 @@ export function Shell() {
         )}
       </>
       {error && (
-        <p className="editaurus-surface editaurus-message editaurus-message-error" role="alert">
+        <p
+          className="editaurus-surface editaurus-message editaurus-message-error ph-no-capture"
+          role="alert"
+        >
           {error}
         </p>
       )}
@@ -142,7 +146,7 @@ export function Shell() {
     </>
   );
   return (
-    <div className="min-h-dvh bg-background text-foreground">
+    <div data-app-shell className="min-h-dvh bg-background text-foreground">
       <a
         href="#main"
         className="skip-link"
@@ -183,7 +187,7 @@ export function Shell() {
             <Link className="brand" to="/" aria-label="DoRoboty.ai — strona główna">
               <span className="editorial-listing-logo" aria-hidden="true" />
             </Link>
-            <div className="workspace-label">
+            <div className="workspace-label ph-no-capture">
               <span className="workspace-avatar">{person.name[0]}</span>
               <div>
                 <strong>{person.name}</strong>
@@ -229,7 +233,9 @@ export function Shell() {
                     ? "Strefa pracodawcy"
                     : "Case study"}
               </span>
-              <Link to="/auth/sign-in">{person.name}</Link>
+              <Link to="/auth/sign-in">
+                <span className="ph-no-capture">{person.name}</span>
+              </Link>
             </div>
             <main
               id="main"
@@ -388,6 +394,7 @@ export function Shell() {
             <Link to="/oferty">Oferty</Link>
             <Link to="/metodologia">Metodologia</Link>
             <Link to="/polityka-prywatnosci">Prywatność</Link>
+            <Link to="/app/settings">Ustawienia prywatności</Link>
             <Link to="/auth/sign-in">
               Strefa case <ArrowUpRight size={15} aria-hidden="true" />
             </Link>

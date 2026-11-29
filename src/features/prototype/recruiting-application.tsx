@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { usePostHog } from "@posthog/react";
+import { usePostHog } from "../analytics/client";
 import { SecondaryButton } from "@/components/editaurus/secondary-button";
 import { EditaurusTextarea } from "@/components/editaurus/textarea";
 import { ApplicationRecord } from "./application-record";

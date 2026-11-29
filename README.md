@@ -86,14 +86,71 @@ token, never a personal API key) and `VITE_PUBLIC_POSTHOG_HOST`
 or in `.env.local` for an explicit local analytics test. Without both values,
 participant startup and the local AI workflow remain available without analytics.
 
-The wizard's React provider tracks named product events, synthetic persona IDs
-and roles, browser errors/logs, and server AI model, timing, token/cost and status
-metadata linked through trace headers. AI prompts, recordings, transcripts and
-generated responses are excluded from telemetry; edited names and custom job
-functions are not sent. Autocapture text/attributes are masked and session replay
-is disabled. Do Not Track is respected by the browser SDK. Use synthetic data
-only; PostHog receives browser/network metadata. Removing both variables and
-rebuilding disables instrumentation. This does not delete earlier collected data.
+The nonmodal bottom banner and `/#/app/settings` → “Prywatność i analityka”
+control analytics (pageviews, clicks/autocapture, product events) and session
+replay independently. Both default off. All three banner actions have equal
+visual weight, including refusal. A permanent footer link opens privacy settings
+without choosing a persona. Only explicit saving grants consent; ignoring,
+scrolling or leaving never does. Refusal hides the banner across visits too.
+
+Preferences contain only versioned booleans under
+`doroboty-posthog-consent-v1`, independently of scenario import/export/reset.
+Storage events synchronize tabs; focus/pageshow/visibility refresh handles resumed
+pages. BroadcastChannel also propagates fail-closed denial when preference
+writes fail. GPC or Do Not Track overrides saved choices and settings show both purposes
+off. Unavailable storage fails closed with recovery guidance; preferences may not
+survive a visit; if an older grant cannot be removed either, clear site data before
+reloading. Clearing preferences prompts again.
+
+The SDK and bundled recorder load lazily after saved consent. Product calls before
+consent are discarded, without an event queue. After consent, the SDK uses its
+standard `localStorage+cookie` persistence with host-only first-party cookies.
+Visitor and session identifiers survive reloads, including cache-bypassing reloads,
+while consent remains effective. Each effective preference change starts a fresh
+SDK instance and discards old recorder, batch and retry queues before shutdown;
+the persisted visitor/session identity is retained while either purpose is enabled.
+This can also discard pending events of a purpose still enabled. Disabling both
+purposes, removing preferences, or GPC/DNT clears this app's SDK identifiers from
+localStorage, sessionStorage and cookies. The small `sdk-lifecycle.ts` adapter
+relies on the pinned `posthog-js` 1.455.4 lifecycle;
+SDK upgrades must rerun real transport, retry, recorder and masking tests. Merely
+calling opt-out is insufficient, and default shutdown flushes pending data:
+see [PostHog data collection](https://posthog.com/docs/privacy/data-collection) and
+[SDK reference](https://posthog.com/docs/libraries/js/reference).
+
+Public interface text/controls remain visible in consented replay. Fields,
+editable content, personal profiles, CVs, answers, AI summaries/transcripts and
+recruiting notes stay excluded with `ph-no-capture` and replay selectors. New
+private read views must apply the marker; input masking alone is insufficient.
+Content-bearing DOM attributes and URL queries (including hash-route queries) are
+scrubbed. Non-personal record IDs remain. Browser errors/console, network
+bodies/headers, audio/video/documents and canvas are excluded. Consent never
+relaxes these controls. Replay sampling/browser blocking can affect availability.
+
+Use synthetic data only. PostHog receives connection/browser metadata; this is
+not anonymous processing. Withdrawal stops optional browser collection and drops
+unsent work, but cannot recall already-dispatched requests or automatically delete
+previously collected data. Server AI operational metrics/logs and explicitly
+requested OpenRouter calls remain separate from optional browser consent.
+Removing both configuration variables and rebuilding disables browser analytics.
+
+`posthog-consent.spec.ts` exercises a second production build on port 3107 with a
+synthetic token and intercepted PostHog endpoint; no real project is contacted.
+Existing application journeys on 3106 start with an explicit remembered refusal;
+consent journeys on 3107 start fresh. The normal preview remains on 3106. Run `./scripts/verify` for the full gate or
+`npx playwright test tests/e2e/posthog-consent.spec.ts` for the consent journeys.
+
+Production and Preview share the PostHog project. Set
+`VITE_PUBLIC_POSTHOG_ENVIRONMENT=production` for Vercel Production and `preview`
+for Vercel Preview; local/unknown values resolve to `development`. These labels
+are compiled into the frontend, so do not use Vite's `MODE` to distinguish the two
+Vercel targets: both are production builds. Every browser event and replay batch
+carries `environment`; server AI events and log attributes/resources carry the
+same label. Filter Live Events and funnels by `environment = production` or
+`environment = preview`. For Session Replay, use a recorded event filter such as
+`$pageview` with that property. Unfiltered reports include both environments;
+this label does not create separate PostHog projects or relabel historical data.
+Vercel configuration changes apply to new deployments only.
 
 Local checks and successful deployment do not prove dashboard event receipt.
 

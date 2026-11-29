@@ -1,9 +1,12 @@
+import { Link } from "react-router";
 import { useState, type ChangeEvent } from "react";
 import { SecondaryButton } from "@/components/editaurus/secondary-button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { usePrototype } from "./store";
 import { serializeState, MAX_IMPORT_BYTES } from "./storage";
 import { PageTitle } from "./shell";
+
+import { PrivacySettings } from "../analytics/consent-controls";
 
 export function downloadText(name: string, text: string, type = "application/json") {
   const url = URL.createObjectURL(new Blob([text], { type }));
@@ -101,6 +104,7 @@ export function SettingsPage() {
           </p>
         )}
       </section>
+      <PrivacySettings />
       <section className="editaurus-panel editaurus-settings-panel mt-6">
         <h2>O prototypie</h2>
         <p>
@@ -143,15 +147,43 @@ export function PrivacyPage() {
           transkrypcję do przygotowania podsumowania.
         </p>
         <p>
-          Jeśli PostHog jest skonfigurowany, zbiera zdarzenia działań, identyfikator i rolę
-          przykładowej osoby, błędy i logi przeglądarki oraz techniczne metryki wywołań AI. Nie
-          wysyłamy do analityki nagrań, transkrypcji, treści zapytań i odpowiedzi AI ani edytowanych
-          imion i nazwisk. Treść i atrybuty elementów są maskowane, a nagrywanie sesji jest
-          wyłączone. Analityka przeglądarki respektuje sygnał „Do Not Track”.
+          PostHog uruchamia opcjonalne zbieranie dopiero po zapisaniu Twojej zgody. Analityka
+          obejmuje odsłony, kliknięcia, autocapture i zdarzenia produktowe; niezależne nagrywanie
+          sesji służy odtwarzaniu korzystania z interfejsu. Obie funkcje są domyślnie wyłączone.
+          Wybór, także odmowa, jest zapisywany lokalnie w tej przeglądarce, osobno od scenariusza.
+          Możesz go natychmiast zmienić w sekcji „Prywatność i analityka” w{" "}
+          <Link to="/app/settings">ustawieniach</Link>, bez wybierania osoby. Zmiany synchronizują
+          się między kartami. Usunięcie preferencji powoduje ponowne wyświetlenie banera.
+          Przewijanie, zamknięcie strony ani brak działania nie oznaczają zgody.
+        </p>
+        <p>
+          Publiczne elementy interfejsu pozostają widoczne w nagraniach, a pola formularzy, dane
+          profilu, CV, odpowiedzi, podsumowania i notatki są ukryte przed analityką i nagrywaniem.
+          Nie wysyłamy wartości wyszukiwania, treści AI, nagrań głosowych ani logów i błędów
+          przeglądarki. Zgoda nie wyłącza tych zabezpieczeń. Po zgodzie losowe identyfikatory są
+          zapisywane w pamięci witryny i plikach cookie tej witryny, dzięki czemu samo odświeżenie
+          nie rozpoczyna nowej wizyty. Gdy obie funkcje są wyłączone, usuwamy te identyfikatory z
+          tej przeglądarki. PostHog widzi metadane przeglądarki i adres IP połączenia. Zdarzenia i
+          nagrania oznaczamy jako Production, Preview lub środowisko lokalne. GPC (Global Privacy
+          Control) i Do Not Track blokują obie funkcje, a ustawienia pokazują ich rzeczywisty stan.
+        </p>
+        <p>
+          Wycofanie zgody zatrzymuje właściwe zbieranie i usuwa niewysłane kolejki. Ponowne
+          włączenie nie przesyła aktywności z okresu braku zgody. Wycofanie nie usuwa automatycznie
+          wcześniej zebranych danych ani nie cofa żądań już wysłanych do PostHoga. Zmiana dowolnej
+          zgody ponownie uruchamia SDK i może też odrzucić oczekujące dane drugiej funkcji.
+          Identyfikator wizyty pozostaje zachowany, dopóki co najmniej jedna funkcja jest włączona.
+          Jeśli pamięć witryny jest niedostępna, zbieranie pozostaje wyłączone, a wybór może nie
+          przetrwać kolejnej wizyty.
+        </p>
+        <p>
+          Preferencje dotyczą opcjonalnego zbierania w przeglądarce. Nie sterują żądaniami AI, które
+          zlecasz, ani minimalnymi metrykami operacyjnymi i logami serwera. Hosting może prowadzić
+          własne logi dostępu.
         </p>
         <p>
           Możesz usunąć zmiany przyciskiem „Resetuj scenariusz” w ustawieniach lub wyczyścić dane
-          witryny w przeglądarce. Hosting może prowadzić własne logi dostępu.
+          witryny w przeglądarce. Reset i import scenariusza nie zmieniają zgód.
         </p>
       </div>
     </section>
