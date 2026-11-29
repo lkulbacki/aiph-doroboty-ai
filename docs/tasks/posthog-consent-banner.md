@@ -165,3 +165,21 @@ Follow-up implementation and validation:
 - These automated packet checks do not identify the cause of the owner's Ardia
   report. Browser-specific diagnosis and matching project receipt are tracked
   separately; no claim that replay proves interaction capture.
+
+## Owner acceptance and merge authorization (2026-11-29)
+
+The owner confirmed that autocapture is visible in Safari private browsing and
+explicitly accepted closing the investigation and merging PR #7. The earlier
+Ardia-specific difference was not independently explained; no remaining browser
+access or consent-setting changes are needed for acceptance.
+
+Real Preview checks confirmed equal visitor/session/window IDs across a hard
+reload, HTTP 200 ingestion, an offer-link event in project 372503 Events and
+Autocapture in Live. GitHub Actions run 13 passed for `58c6630`, including the
+full quality gate and participant packaging. Production behavior was not tested.
+
+The final merge targets main and retains the dependency commits from open PR #6
+using a merge commit. Main remains at the tested ancestor `38e090e`; no runtime
+changes follow the successful 61-unit/104-browser-test validation. This final
+commit records acceptance only; FEATURES.md now distinguishes confirmed Preview
+evidence from unverified production. The unrelated session log remains excluded.
