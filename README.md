@@ -103,11 +103,16 @@ survive a visit; if an older grant cannot be removed either, clear site data bef
 reloading. Clearing preferences prompts again.
 
 The SDK and bundled recorder load lazily after saved consent. Product calls before
-consent are discarded, without an event queue. SDK identifiers are memory-only;
-there is no cross-reload visitor correlation. Each effective preference change
-starts a fresh instance and discards old recorder, batch and retry queues before
-shutdown. That can also discard pending events of a purpose still enabled. The
-small `sdk-lifecycle.ts` adapter relies on the pinned `posthog-js` 1.455.4 lifecycle;
+consent are discarded, without an event queue. After consent, the SDK uses its
+standard `localStorage+cookie` persistence with host-only first-party cookies.
+Visitor and session identifiers survive reloads, including cache-bypassing reloads,
+while consent remains effective. Each effective preference change starts a fresh
+SDK instance and discards old recorder, batch and retry queues before shutdown;
+the persisted visitor/session identity is retained while either purpose is enabled.
+This can also discard pending events of a purpose still enabled. Disabling both
+purposes, removing preferences, or GPC/DNT clears this app's SDK identifiers from
+localStorage, sessionStorage and cookies. The small `sdk-lifecycle.ts` adapter
+relies on the pinned `posthog-js` 1.455.4 lifecycle;
 SDK upgrades must rerun real transport, retry, recorder and masking tests. Merely
 calling opt-out is insufficient, and default shutdown flushes pending data:
 see [PostHog data collection](https://posthog.com/docs/privacy/data-collection) and

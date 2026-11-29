@@ -46,6 +46,7 @@ async function intercept(page: Page, fail = () => false) {
       status: fail() ? 503 : 200,
       json: {
         autocapture_opt_out: false,
+        analytics: { endpoint: "/i/v0/e/" },
         elementsChainAsString: true,
         sessionRecording: { endpoint: "/s/", minimumDurationMilliseconds: 0 },
         supportedCompression: [],
@@ -58,6 +59,167 @@ const banner = (page: Page) => page.getByRole("complementary", { name: "Twój wy
 const settings = (page: Page) => page.getByRole("region", { name: "Prywatność i analityka" });
 async function settle(page: Page) {
   await page.waitForTimeout(3600);
+}
+
+function events(payloads: string[]) {
+  return payloads.flatMap((payload) => {
+    const value = JSON.parse(payload);
+    return (value.batch ?? (Array.isArray(value) ? value : [value])) as {
+      event: string;
+      properties: Record<string, string>;
+    }[];
+  });
+}
+
+test("offer clicks and hash navigation autocapture survive reload with the same visitor and session", async ({
+  page,
+  context,
+}) => {
+  const { payloads } = await intercept(page);
+  await page.goto("/#/oferty");
+  await banner(page).getByRole("button", { name: "Akceptuj wszystkie" }).click();
+  await expect.poll(() => events(payloads).some((event) => event.event === "$pageview")).toBe(true);
+  const initial = events(payloads).find((event) => event.event === "$pageview")!.properties;
+  expect(initial.distinct_id).toBeTruthy();
+  expect(initial.$session_id).toBeTruthy();
+  await expect
+    .poll(async () => (await context.cookies()).map((cookie) => cookie.name))
+    .toContain("ph_doroboty-anonymous-v2");
+
+  for (const reload of [false, true]) {
+    if (reload) {
+      // Chrome's hard reload bypasses the HTTP cache, not first-party storage.
+      const cdp = await context.newCDPSession(page);
+      await cdp.send("Page.reload", { ignoreCache: true });
+      await cdp.detach();
+    }
+    await page.waitForLoadState("networkidle");
+    const start = payloads.length;
+    const offer = page.locator(".editorial-job-title a").first();
+    const title = await offer.innerText();
+    await offer.click();
+    await expect(page).toHaveURL(/#\/oferty\/.+/);
+    await expect
+      .poll(() =>
+        events(payloads.slice(start)).some(
+          (event) => event.event === "$autocapture" && event.properties.$el_text === title,
+        ),
+      )
+      .toBe(true);
+    await expect
+      .poll(() =>
+        events(payloads.slice(start)).some(
+          (event) =>
+            event.event === "$pageview" && /#\/oferty\/.+/.test(event.properties.$current_url),
+        ),
+      )
+      .toBe(true);
+    const methodology = page.getByRole("link", { name: "Metodologia", exact: true }).first();
+    await methodology.focus();
+    await page.keyboard.press("Enter");
+    await expect
+      .poll(() =>
+        events(payloads.slice(start)).some(
+          (event) => event.event === "$autocapture" && event.properties.$el_text === "Metodologia",
+        ),
+      )
+      .toBe(true);
+    const metadata = events(payloads.slice(start)).filter((event) => event.event !== "$snapshot");
+    for (const event of metadata) {
+      expect(event.properties.distinct_id).toBe(initial.distinct_id);
+      expect(event.properties.$session_id).toBe(initial.$session_id);
+    }
+    await page.goto("/#/oferty");
+  }
+
+  await page.goto("/#/app/settings");
+  await settings(page).getByRole("checkbox", { name: "Analityka", exact: true }).uncheck();
+  await settings(page).getByRole("checkbox", { name: "Nagrywanie sesji", exact: true }).uncheck();
+  const count = payloads.length;
+  await page.reload();
+  await settle(page);
+  expect(payloads).toHaveLength(count);
+  expect(
+    await page.evaluate(() =>
+      [...Object.keys(localStorage), ...Object.keys(sessionStorage)].filter((key) =>
+        key.startsWith("ph_doroboty-anonymous-v2"),
+      ),
+    ),
+  ).toEqual([]);
+  expect(
+    (await context.cookies()).filter((cookie) => cookie.name === "ph_doroboty-anonymous-v2"),
+  ).toEqual([]);
+  await settings(page).getByRole("checkbox", { name: "Analityka", exact: true }).check();
+  await expect
+    .poll(() => events(payloads.slice(count)).some((event) => event.event === "$pageview"))
+    .toBe(true);
+  expect(
+    events(payloads.slice(count)).find((event) => event.event === "$pageview")!.properties
+      .distinct_id,
+  ).not.toBe(initial.distinct_id);
+  await page.evaluate((key) => localStorage.removeItem(key), CONSENT_KEY);
+  const beforeDeletedPreferenceReload = payloads.length;
+  await page.reload();
+  await expect(banner(page)).toBeVisible();
+  await settle(page);
+  expect(payloads).toHaveLength(beforeDeletedPreferenceReload);
+  expect(
+    await page.evaluate(() =>
+      [...Object.keys(localStorage), ...Object.keys(sessionStorage)].filter((key) =>
+        key.startsWith("ph_doroboty-anonymous-v2"),
+      ),
+    ),
+  ).toEqual([]);
+  expect(
+    (await context.cookies()).filter((cookie) => cookie.name === "ph_doroboty-anonymous-v2"),
+  ).toEqual([]);
+});
+
+for (const role of ["candidate", "employer"] as const) {
+  test(`${role} workspace navigation captures icon and keyboard clicks after remembered consent`, async ({
+    page,
+  }) => {
+    const state = initialState();
+    state.activePersonId = state.people.find((person) => person.role === role)!.id;
+    await page.addInitScript(
+      ({ key, state, consentKey }) => {
+        if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(state));
+        localStorage.setItem(
+          consentKey,
+          JSON.stringify({ version: 1, analytics: true, replay: true }),
+        );
+      },
+      { key: STORAGE_KEY, state, consentKey: CONSENT_KEY },
+    );
+    const { payloads } = await intercept(page);
+    await page.goto("/#/app");
+    await expect
+      .poll(() => events(payloads).some((event) => event.event === "$pageview"))
+      .toBe(true);
+    await page.waitForLoadState("networkidle");
+    const nav = page.getByRole("navigation", { name: "Panel użytkownika" });
+    const label = role === "candidate" ? "Profil" : "Moje oferty";
+    await nav.getByRole("link", { name: label, exact: true }).locator("svg").click();
+    await expect
+      .poll(() =>
+        events(payloads).some(
+          (event) => event.event === "$autocapture" && event.properties.$el_text === label,
+        ),
+      )
+      .toBe(true);
+    await page.reload();
+    await page.waitForLoadState("networkidle");
+    const start = payloads.length;
+    await nav.getByRole("link", { name: "Ustawienia", exact: true }).focus();
+    await page.keyboard.press("Enter");
+    await expect
+      .poll(() =>
+        events(payloads.slice(start)).some(
+          (event) => event.event === "$autocapture" && event.properties.$el_text === "Ustawienia",
+        ),
+      )
+      .toBe(true);
+  });
 }
 
 test("first visit sends nothing, refusal persists, and no identifiers or SDK buffers exist before consent", async ({
@@ -260,6 +422,9 @@ for (const signal of ["doNotTrack", "globalPrivacyControl"] as const) {
       ({ signal, key }) => {
         Object.defineProperty(navigator, signal, { value: signal === "doNotTrack" ? "1" : true });
         localStorage.setItem(key, JSON.stringify({ version: 1, analytics: true, replay: true }));
+        localStorage.setItem("ph_doroboty-anonymous-v2", JSON.stringify({ distinct_id: "old" }));
+        sessionStorage.setItem("ph_doroboty-anonymous-v2_window_id", "old");
+        document.cookie = "ph_doroboty-anonymous-v2=old; Path=/";
       },
       { signal, key: CONSENT_KEY },
     );
@@ -271,6 +436,16 @@ for (const signal of ["doNotTrack", "globalPrivacyControl"] as const) {
       await expect(control).toBeDisabled();
     await settle(page);
     expect(traffic.requests).toEqual([]);
+    expect(
+      await page.evaluate(() =>
+        [...Object.keys(localStorage), ...Object.keys(sessionStorage)].filter((key) =>
+          key.startsWith("ph_doroboty-anonymous-v2"),
+        ),
+      ),
+    ).toEqual([]);
+    expect(await page.evaluate(() => document.cookie.includes("ph_doroboty-anonymous-v2="))).toBe(
+      false,
+    );
   });
 }
 

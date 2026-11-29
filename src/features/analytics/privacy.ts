@@ -1,5 +1,7 @@
 import type { CaptureResult, PostHogConfig } from "posthog-js";
 
+export const persistenceName = "doroboty-anonymous-v2";
+
 const productEvents = new Set([
   "$autocapture",
   "$pageview",
@@ -160,7 +162,9 @@ export const privacyConfig: Partial<PostHogConfig> = {
   enable_recording_console_log: false,
   person_profiles: "never",
   persistence: "localStorage+cookie",
-  persistence_name: "doroboty-anonymous-v2",
+  persistence_name: persistenceName,
+  // Consent belongs to this origin, including each separate Preview hostname.
+  cross_subdomain_cookie: false,
   ip: false,
   respect_dnt: true,
   save_referrer: false,

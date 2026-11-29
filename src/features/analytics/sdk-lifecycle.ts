@@ -1,9 +1,31 @@
 import type { PostHog } from "posthog-js";
+import { persistenceName } from "./privacy";
+
+// Also run without loading the SDK: removed preferences or GPC/DNT must clear
+// identifiers left by an earlier consented visit. Only this app's namespace.
+export function clearPersistedAnalytics() {
+  const prefix = `ph_${persistenceName}`;
+  for (const kind of ["localStorage", "sessionStorage"] as const) {
+    try {
+      const storage = window[kind];
+      for (const key of Object.keys(storage)) {
+        if (key === prefix || key.startsWith(`${prefix}_`)) storage.removeItem(key);
+      }
+    } catch {
+      // Storage may be unavailable; collection remains consent-gated.
+    }
+  }
+  try {
+    document.cookie = `${prefix}=; Max-Age=0; Path=/; SameSite=Lax`;
+  } catch {
+    // Cookie access can be blocked independently of localStorage.
+  }
+}
 
 // posthog-js 1.455.4 has no public discard-all-queues API. Opt-out alone keeps
 // queued events, and shutdown flushes them. Keep this adaptation here and verify
 // it against real transport/recorder tests whenever upgrading the pinned SDK.
-export function discardClient(client: PostHog) {
+export function discardClient(client: PostHog, clearPersistence = false) {
   client._send_request = () => {};
   client._send_retriable_request = () => {};
   if (client._retryQueue) {
@@ -18,6 +40,15 @@ export function discardClient(client: PostHog) {
   client.sessionManager?.destroy();
   client.pageViewManager?.destroy();
   client.__request_queue = [];
+  if (clearPersistence) {
+    client.persistence?.set_disabled(true);
+    client.sessionPersistence?.set_disabled(true);
+    clearPersistedAnalytics();
+  } else {
+    // Preserve identity/session continuity, never the discarded activity queues.
+    client.persistence?.flush();
+    client.sessionPersistence?.flush();
+  }
 }
 
 // Retry dispatch bypasses before_send. Check the currently persisted choice at

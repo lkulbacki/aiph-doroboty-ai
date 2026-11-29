@@ -23,12 +23,15 @@ credentials and `posthog-session-log.jsonl` from commits.
 
 ## Design decision
 
-Consent gates lazy SDK loading. A fresh, memory-only SDK instance is used for
-each effective preference combination; changing either purpose discards pending
-work for the old instance. This sacrifices cross-reload identity correlation and
-may drop still-consented pending events, but avoids persistent tracking IDs and
-replaying queues across consent boundaries. Product event calls use a no-buffer
-facade. SDK opt-out alone does not discard queued events (see PostHog's
+Consent gates lazy SDK loading. A fresh SDK instance is used for each effective
+preference combination; changing either purpose discards pending work for the
+old instance. Following the owner's 2026-11-29 correction, standard
+`localStorage+cookie` persistence is enabled only after consent, with host-only
+cookies matching origin-scoped preferences. Identity and session survive reloads
+and purpose changes while either purpose remains enabled. Full denial, missing
+preferences and GPC/DNT clear the SDK namespace without loading the SDK. This
+may drop still-consented pending events, but never replays queues across consent
+boundaries. Product event calls use a no-buffer facade. SDK opt-out alone does not discard queued events (see PostHog's
 [data collection documentation](https://posthog.com/docs/privacy/data-collection)).
 The installed SDK's shutdown flushes queues; an isolated, version-pinned adapter
 must close transport and discard recorder data before shutdown. Real SDK tests
@@ -90,9 +93,9 @@ establish real screen-reader execution or human visual acceptance.
 
 Withdrawal cannot recall dispatched requests or automatically remove data already
 collected by PostHog. A preference change drops pending data for both purposes and
-starts a fresh memory-only identity; funnels cannot correlate visits across
-reloads. SDK sampling/blocking can prevent recording. The adapter uses audited SDK
-internals and must be reverified on upgrade. If the browser forbids writing and
+starts a fresh SDK instance. Full denial clears the local identity; enabling a
+purpose afterwards creates a fresh identity. A reload alone preserves identity.
+SDK sampling/blocking can prevent recording. The adapter uses audited SDK internals and must be reverified on upgrade. If the browser forbids writing and
 removing preferences, the current open tabs fail closed but the old persisted
 value can remain: clear site data before reloading. Browsers without
 BroadcastChannel rely on storage events for synchronization. Requested AI calls
@@ -113,3 +116,52 @@ test-harness correction; FEATURES was reviewed and needs no behavioral update.
 Acceptance: run the full verification with CI settings and confirm the new
 GitHub Actions run passes, including participant packaging. No application or
 consent-policy changes, merge or manual deployment.
+
+## Follow-up: persistent identity and autocapture (2026-11-29)
+
+The owner requested restoring standard PostHog identity/session continuity across
+reloads after consent, and investigating missing autocapture despite working
+pageviews and replay. Keep the existing branch and stacked PR relationship.
+
+Acceptance:
+
+- Use the existing policy's `localStorage+cookie` persistence only after saved
+  effective consent. Preserve visitor/session IDs through normal/hard reloads.
+- Continue dropping queues on every effective purpose change; fully denied,
+  deleted preferences and GPC/DNT must stop collection and remove SDK identifiers.
+- Verify actual app SDK packets for public links, workspace navigation, nested
+  icon targets and keyboard interaction, both before and after reload. Keep
+  private content excluded. Do not infer successful analytics from replay alone.
+- Extend regressions, update the behavior register and privacy information, run
+  `./scripts/verify`, and perform a separate review. Do not merge or deploy.
+
+Diagnostic baseline: isolated Chromium against the existing branch Preview sent
+`$autocapture` and hash-route `$pageview` packets after consent and after reload;
+PostHog returned HTTP 200. This does not yet reproduce the owner's missing
+workspace interactions or prove visibility of newly generated packets in Live.
+
+Follow-up implementation and validation:
+
+- Removed the memory-only persistence override. Use the policy's standard
+  `localStorage+cookie` backend after consent, with host-only cookies. Keep
+  identity/session state through SDK purpose restarts while either purpose is on.
+- Close transports and drop queues as before. On full denial, disable the old
+  persistence writers and remove this application's SDK storage/cookie namespace.
+  Startup with absent consent or GPC/DNT performs the same cleanup without SDK
+  initialization. Consent and scenario keys remain outside this cleanup.
+- Added real app/SDK packet assertions for opening an offer, keyboard navigation,
+  nested SVG navigation targets in candidate/employer workspaces, hard reload
+  continuity, identifier cleanup and fresh identity after full withdrawal.
+  Mock configuration includes the cloud analytics endpoint `/i/v0/e/`.
+- `CI=true ./scripts/verify` passed on 2026-11-29: formatting, design-system
+  integrity and six kit tests, ESLint, types, 61 unit tests, baseline packet,
+  static build and all 104 Chromium journeys, without retries in the final run.
+  An earlier run exposed test interaction before the lazy SDK had loaded; the
+  new navigation tests now wait for network idle before exercising SDK capture.
+- Separate review traced initialization, synchronous consent/transport gates,
+  pending-import cancellation, shutdown, persistence writers and cross-tab
+  cleanup. No private masking/URL filters were relaxed; no SDK globals or debug
+  telemetry were added. README, privacy copy and SYS-03 match the new behavior.
+- These automated packet checks do not identify the cause of the owner's Ardia
+  report. Browser-specific diagnosis and matching project receipt are tracked
+  separately; no claim that replay proves interaction capture.

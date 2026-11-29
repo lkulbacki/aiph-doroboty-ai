@@ -160,19 +160,21 @@ export function PrivacyPage() {
           Publiczne elementy interfejsu pozostają widoczne w nagraniach, a pola formularzy, dane
           profilu, CV, odpowiedzi, podsumowania i notatki są ukryte przed analityką i nagrywaniem.
           Nie wysyłamy wartości wyszukiwania, treści AI, nagrań głosowych ani logów i błędów
-          przeglądarki. Zgoda nie wyłącza tych zabezpieczeń. Losowe identyfikatory są przechowywane
-          tylko w pamięci bieżącej sesji; PostHog widzi metadane przeglądarki i adres IP połączenia.
-          Zdarzenia i nagrania oznaczamy jako Production, Preview lub środowisko lokalne. GPC
-          (Global Privacy Control) i Do Not Track blokują obie funkcje, a ustawienia pokazują ich
-          rzeczywisty stan.
+          przeglądarki. Zgoda nie wyłącza tych zabezpieczeń. Po zgodzie losowe identyfikatory są
+          zapisywane w pamięci witryny i plikach cookie tej witryny, dzięki czemu samo odświeżenie
+          nie rozpoczyna nowej wizyty. Gdy obie funkcje są wyłączone, usuwamy te identyfikatory z
+          tej przeglądarki. PostHog widzi metadane przeglądarki i adres IP połączenia. Zdarzenia i
+          nagrania oznaczamy jako Production, Preview lub środowisko lokalne. GPC (Global Privacy
+          Control) i Do Not Track blokują obie funkcje, a ustawienia pokazują ich rzeczywisty stan.
         </p>
         <p>
           Wycofanie zgody zatrzymuje właściwe zbieranie i usuwa niewysłane kolejki. Ponowne
           włączenie nie przesyła aktywności z okresu braku zgody. Wycofanie nie usuwa automatycznie
           wcześniej zebranych danych ani nie cofa żądań już wysłanych do PostHoga. Zmiana dowolnej
-          zgody rozpoczyna nową sesję SDK i może też odrzucić oczekujące dane drugiej funkcji. Jeśli
-          pamięć witryny jest niedostępna, zbieranie pozostaje wyłączone, a wybór może nie przetrwać
-          kolejnej wizyty.
+          zgody ponownie uruchamia SDK i może też odrzucić oczekujące dane drugiej funkcji.
+          Identyfikator wizyty pozostaje zachowany, dopóki co najmniej jedna funkcja jest włączona.
+          Jeśli pamięć witryny jest niedostępna, zbieranie pozostaje wyłączone, a wybór może nie
+          przetrwać kolejnej wizyty.
         </p>
         <p>
           Preferencje dotyczą opcjonalnego zbierania w przeglądarce. Nie sterują żądaniami AI, które

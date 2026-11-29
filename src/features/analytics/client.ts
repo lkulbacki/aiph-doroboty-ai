@@ -3,7 +3,7 @@ import { analyticsEnvironment } from "./environment";
 import { privacyConfigForEnvironment } from "./privacy";
 import { collectionAllowed, getConsent, subscribeConsent } from "./consent-store";
 import { effectivePreferences, type Preferences } from "./consent";
-import { discardClient, guardClient } from "./sdk-lifecycle";
+import { clearPersistedAnalytics, discardClient, guardClient } from "./sdk-lifecycle";
 
 let client: PostHog | undefined;
 let generation = 0;
@@ -22,10 +22,12 @@ export function startConsentRuntime() {
   const host = import.meta.env.VITE_PUBLIC_POSTHOG_HOST;
   async function apply() {
     const next = effectivePreferences(getConsent());
+    const enabled = next.analytics || next.replay;
+    if (!enabled) clearPersistedAnalytics();
     if (next.analytics === active.analytics && next.replay === active.replay) return;
     active = next;
     const current = ++generation;
-    if (client) discardClient(client);
+    if (client) discardClient(client, !enabled);
     client = undefined;
     if (!token || !host || (!next.analytics && !next.replay)) return;
     // The recorder is bundled locally: no remote script/toolbar loading.
@@ -41,7 +43,6 @@ export function startConsentRuntime() {
     instance.init(token, {
       ...policy,
       api_host: host,
-      persistence: "memory",
       disable_scroll_properties: true,
       autocapture: next.analytics ? policy.autocapture : false,
       capture_pageview: next.analytics ? policy.capture_pageview : false,
