@@ -23,10 +23,11 @@ test.beforeEach(async ({ context }) => {
   });
 });
 
-async function intercept(page: Page, fail = () => false) {
+async function intercept(page: Page, fail = () => false, includeUnload = false) {
   const requests: string[] = [];
   const payloads: string[] = [];
-  await page.route("https://posthog.invalid/**", async (route) => {
+  const routing = includeUnload ? page.context() : page;
+  await routing.route("https://posthog.invalid/**", async (route) => {
     const request = route.request();
     requests.push(request.url());
     const buffer = request.postDataBuffer();
@@ -590,7 +591,8 @@ test("a failed in-flight request completing after withdrawal is never retried", 
   });
   const requests: string[] = [];
   let pending = false;
-  await page.route("https://posthog.invalid/**", async (route) => {
+  const routing = includeUnload ? page.context() : page;
+  await routing.route("https://posthog.invalid/**", async (route) => {
     requests.push(route.request().url());
     if (route.request().method() === "POST") {
       pending = true;
@@ -618,7 +620,7 @@ test("a failed in-flight request completing after withdrawal is never retried", 
 for (const width of [390, 1440]) {
   test(`scroll measurements survive hash navigation and exit at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
-    const { payloads } = await intercept(page);
+    const { payloads } = await intercept(page, () => false, true);
     await page.goto("/#/");
     await banner(page).getByRole("checkbox", { name: "Analityka", exact: true }).check();
     await banner(page).getByRole("button", { name: "Zapisz wybór" }).click();
