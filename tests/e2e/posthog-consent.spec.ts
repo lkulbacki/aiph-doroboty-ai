@@ -617,7 +617,9 @@ test("a failed in-flight request completing after withdrawal is never retried", 
 // Real SDK lifecycle: an internal SPA navigation closes the previous view on
 // the next $pageview; only document exit needs a separate $pageleave.
 for (const width of [390, 1440]) {
-  test(`scroll measurements survive hash navigation and exit at ${width}px`, async ({ page }) => {
+  test(`scroll measurements survive hash navigation and pagehide at ${width}px`, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width, height: 800 });
     const { payloads } = await intercept(page, () => false, true);
     await page.goto("/#/");
@@ -641,7 +643,9 @@ for (const width of [390, 1440]) {
     const back = events(payloads).filter((e) => e.event === "$pageview")[2];
     expect(back.properties.$prev_pageview_id).toBe(listing.properties.$pageview_id);
     expect(Number(back.properties.$prev_pageview_max_scroll_percentage)).toBeLessThan(0.1);
-    await page.goto("about:blank");
+    // Keep the document alive until the intercepted beacon is fulfilled.
+    // This verifies the real SDK pagehide handler, not browser unload delivery.
+    await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pagehide")));
     await expect
       .poll(() =>
         events(payloads).some(

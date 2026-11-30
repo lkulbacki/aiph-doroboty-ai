@@ -31,3 +31,5 @@ Validation results are recorded after execution. These checks do not establish p
 The first CI run passed all 104 existing browser tests and caught scroll carryover in both new viewport tests. The shared shell used a passive effect and inherited smooth scrolling during route reset. Reset route scroll in a layout effect with explicit instant behavior so the SDK does not measure the old scroll position on the new screen. A follow-up CI run verifies the fix.
 
 Further CI isolated a deferred SDK scroll sample from the previous DOM. The shell now resets the pinned SDK scroll context on the next animation frame after route commit; native pageview linkage remains intact. Browser history restoration is unchanged.
+
+The final-view regression dispatches pagehide while keeping the document alive until its intercepted SDK beacon completes. Navigation to about:blank did not yield an observable beacon in Playwright; this test verifies handler payload/linkage, not guaranteed delivery during physical tab closure.
