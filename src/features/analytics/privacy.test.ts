@@ -108,3 +108,46 @@ it("labels every event and replay batch without allowing event properties to ove
     expect(filter(event("$exception"))).toBeNull();
   }
 });
+
+it("preserves bounded SPA scroll measurements and view linkage without private properties", () => {
+  for (const name of ["$pageview", "$pageleave"]) {
+    const result = sanitizeEvent(
+      event(name, {
+        $pageview_id: id,
+        $prev_pageview_id: id,
+        $prev_pageview_duration: 4.5,
+        $prev_pageview_max_content_percentage: 0.75,
+        $prev_pageview_last_scroll: 100,
+        $prev_pageview_max_scroll: Infinity,
+        $prev_pageview_last_content_percentage: 2,
+        $prev_pageview_last_content: -1,
+        $prev_pageview_pathname: "/private@example.test",
+        answer: "Private answer",
+      }),
+    )!.properties;
+    expect(result).toMatchObject({
+      $pageview_id: id,
+      $prev_pageview_id: id,
+      $prev_pageview_duration: 4.5,
+      $prev_pageview_max_content_percentage: 0.75,
+      $prev_pageview_last_scroll: 100,
+    });
+    for (const key of [
+      "answer",
+      "$prev_pageview_pathname",
+      "$prev_pageview_max_scroll",
+      "$prev_pageview_last_content_percentage",
+      "$prev_pageview_last_content",
+    ]) {
+      expect(result).not.toHaveProperty(key);
+    }
+  }
+});
+
+it("canonicalizes the home hash without merging other routes", () => {
+  expect(safePageUrl("https://example.test/#/")).toBe("https://example.test/");
+  expect(safePageUrl("https://example.test/#/?query=private")).toBe("https://example.test/");
+  expect(safePageUrl("https://example.test/#/oferty?q=private")).toBe(
+    "https://example.test/#/oferty",
+  );
+});

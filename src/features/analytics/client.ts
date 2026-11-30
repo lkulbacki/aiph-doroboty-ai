@@ -43,7 +43,7 @@ export function startConsentRuntime() {
     instance.init(token, {
       ...policy,
       api_host: host,
-      disable_scroll_properties: true,
+      disable_scroll_properties: !next.analytics,
       autocapture: next.analytics ? policy.autocapture : false,
       capture_pageview: next.analytics ? policy.capture_pageview : false,
       capture_pageleave: next.analytics,
