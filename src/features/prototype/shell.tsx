@@ -106,6 +106,15 @@ export function Shell() {
   const main = useRef<HTMLElement>(null);
   const lastPath = useRef(pathname);
   useLayoutEffect(() => {
+    // The shell owns route scroll/focus. Browser history restoration would race
+    // that reset and attribute a restored offset to the view being left.
+    const previous = window.history.scrollRestoration;
+    window.history.scrollRestoration = "manual";
+    return () => {
+      window.history.scrollRestoration = previous;
+    };
+  }, []);
+  useLayoutEffect(() => {
     if (lastPath.current !== pathname) {
       clearFeedback();
       main.current?.focus();

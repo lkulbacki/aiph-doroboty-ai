@@ -634,6 +634,7 @@ for (const width of [390, 1440]) {
     expect(listing.properties.$prev_pageview_id).toBe(home.properties.$pageview_id);
     expect(Number(listing.properties.$prev_pageview_max_content_percentage)).toBeGreaterThan(0.9);
     expect(Number(listing.properties.$prev_pageview_duration)).toBeGreaterThan(0);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
     await page.goBack();
     await expect.poll(() => events(payloads).filter((e) => e.event === "$pageview").length).toBe(3);
     const back = events(payloads).filter((e) => e.event === "$pageview")[2];
