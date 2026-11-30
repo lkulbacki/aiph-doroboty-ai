@@ -591,8 +591,7 @@ test("a failed in-flight request completing after withdrawal is never retried", 
   });
   const requests: string[] = [];
   let pending = false;
-  const routing = includeUnload ? page.context() : page;
-  await routing.route("https://posthog.invalid/**", async (route) => {
+  await page.route("https://posthog.invalid/**", async (route) => {
     requests.push(route.request().url());
     if (route.request().method() === "POST") {
       pending = true;
