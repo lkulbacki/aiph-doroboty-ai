@@ -48,7 +48,7 @@ function useStore() {
           if (disposed) return;
           if (!lock) {
             setIssue(
-              "Scenariusz jest otwarty do zapisu w innej karcie. Ta karta służy tylko do podglądu. Zamknij tamtą kartę i odśwież tę, aby kontynuować.",
+              "Strona jest już otwarta w innej zakładce. Ta karta służy tylko do podglądu - nie będzie zapisywać zmian. Zamknij tamtą kartę i odśwież tę, aby kontynuować tutaj.",
             );
             return;
           }
