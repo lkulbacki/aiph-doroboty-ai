@@ -23,10 +23,11 @@ test.beforeEach(async ({ context }) => {
   });
 });
 
-async function intercept(page: Page, fail = () => false) {
+async function intercept(page: Page, fail = () => false, includeUnload = false) {
   const requests: string[] = [];
   const payloads: string[] = [];
-  await page.route("https://posthog.invalid/**", async (route) => {
+  const routing = includeUnload ? page.context() : page;
+  await routing.route("https://posthog.invalid/**", async (route) => {
     const request = route.request();
     requests.push(request.url());
     const buffer = request.postDataBuffer();
@@ -612,3 +613,48 @@ test("a failed in-flight request completing after withdrawal is never retried", 
   await page.waitForTimeout(7000);
   expect(requests).toHaveLength(before);
 });
+
+// Real SDK lifecycle: an internal SPA navigation closes the previous view on
+// the next $pageview; only document exit needs a separate $pageleave.
+for (const width of [390, 1440]) {
+  test(`scroll measurements survive hash navigation and pagehide at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    const { payloads } = await intercept(page, () => false, true);
+    await page.goto("/#/");
+    await banner(page).getByRole("checkbox", { name: "Analityka", exact: true }).check();
+    await banner(page).getByRole("button", { name: "Zapisz wybór" }).click();
+    await expect.poll(() => events(payloads).filter((e) => e.event === "$pageview").length).toBe(1);
+    const home = events(payloads).find((e) => e.event === "$pageview")!;
+    expect(home.properties.$current_url).toBe("http://127.0.0.1:3107/");
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+    await page.waitForTimeout(200);
+    await page.getByRole("link", { name: "Wszystkie oferty", exact: true }).click();
+    await expect.poll(() => events(payloads).filter((e) => e.event === "$pageview").length).toBe(2);
+    const listing = events(payloads).filter((e) => e.event === "$pageview")[1];
+    expect(listing.properties.$prev_pageview_id).toBe(home.properties.$pageview_id);
+    expect(Number(listing.properties.$prev_pageview_max_content_percentage)).toBeGreaterThan(0.9);
+    expect(Number(listing.properties.$prev_pageview_duration)).toBeGreaterThan(0);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await page.goBack();
+    await expect.poll(() => events(payloads).filter((e) => e.event === "$pageview").length).toBe(3);
+    const back = events(payloads).filter((e) => e.event === "$pageview")[2];
+    expect(back.properties.$prev_pageview_id).toBe(listing.properties.$pageview_id);
+    expect(Number(back.properties.$prev_pageview_max_scroll_percentage)).toBeLessThan(0.1);
+    // Keep the document alive until the intercepted beacon is fulfilled.
+    // This verifies the real SDK pagehide handler, not browser unload delivery.
+    await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pagehide")));
+    await expect
+      .poll(() =>
+        events(payloads).some(
+          (e) =>
+            e.event === "$pageleave" &&
+            e.properties.$prev_pageview_id === back.properties.$pageview_id,
+        ),
+      )
+      .toBe(true);
+    expect(events(payloads).some((e) => e.event === "$snapshot")).toBe(false);
+  });
+}

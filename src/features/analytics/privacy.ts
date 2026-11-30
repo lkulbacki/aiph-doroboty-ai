@@ -30,6 +30,19 @@ const booleanProperties = new Set([
   "has_project_response",
   "has_voice_recording",
 ]);
+// SDK SPA navigation attaches the previous view's measurements to the next
+// $pageview; the final view is measured on $pageleave. Keep both linkage IDs.
+const navigationNumbers = new Set([
+  "$prev_pageview_duration",
+  "$prev_pageview_last_scroll",
+  "$prev_pageview_last_scroll_percentage",
+  "$prev_pageview_max_scroll",
+  "$prev_pageview_max_scroll_percentage",
+  "$prev_pageview_last_content",
+  "$prev_pageview_last_content_percentage",
+  "$prev_pageview_max_content",
+  "$prev_pageview_max_content_percentage",
+]);
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // Query values are free text; route/record identifiers remain useful for funnels.
@@ -43,7 +56,7 @@ export function safePageUrl(raw: string): string {
     url.username = "";
     url.password = "";
     url.search = "";
-    url.hash = route ? (known.test(route) ? route : "/unknown") : "";
+    url.hash = route && route !== "/" ? (known.test(route) ? route : "/unknown") : "";
     return url.href;
   } catch {
     return "";
@@ -59,9 +72,25 @@ export function sanitizeEvent(event: CaptureResult): CaptureResult | null {
   };
   for (const [key, value] of Object.entries(event.properties)) {
     if (
-      ["distinct_id", "$session_id", "$window_id", "$device_id"].includes(key) &&
+      [
+        "distinct_id",
+        "$session_id",
+        "$window_id",
+        "$device_id",
+        "$pageview_id",
+        "$prev_pageview_id",
+      ].includes(key) &&
       typeof value === "string" &&
       uuid.test(value)
+    )
+      properties[key] = value;
+    if (
+      (event.event === "$pageview" || event.event === "$pageleave") &&
+      navigationNumbers.has(key) &&
+      typeof value === "number" &&
+      Number.isFinite(value) &&
+      value >= 0 &&
+      (!key.endsWith("_percentage") || value <= 1)
     )
       properties[key] = value;
     if (key === "$current_url" && typeof value === "string") properties[key] = safePageUrl(value);

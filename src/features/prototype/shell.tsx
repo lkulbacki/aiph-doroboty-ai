@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import {
   Menu,
@@ -22,6 +22,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { currentPerson } from "./model";
 import { usePrototype } from "./store";
 import { cn } from "@/lib/utils";
+import { usePostHog } from "../analytics/client";
 const navigation = [
   { to: "/oferty", label: "Oferty" },
   { to: "/metodologia", label: "Metodologia" },
@@ -105,15 +106,24 @@ export function Shell() {
   const menuTrigger = useRef<HTMLButtonElement>(null);
   const main = useRef<HTMLElement>(null);
   const lastPath = useRef(pathname);
-  useEffect(() => {
+  const posthog = usePostHog();
+  useLayoutEffect(() => {
     if (lastPath.current !== pathname) {
       clearFeedback();
       main.current?.focus();
-      window.scrollTo(0, 0);
-      main.current?.closest<HTMLElement>("[data-app-shell]")?.scrollTo(0, 0);
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+      main.current
+        ?.closest<HTMLElement>("[data-app-shell]")
+        ?.scrollTo({ top: 0, left: 0, behavior: "instant" });
       lastPath.current = pathname;
     }
   }, [pathname, clearFeedback]);
+  useLayoutEffect(() => {
+    // History autocapture flushes its pageview in a microtask. Reset the scroll
+    // baseline after that and after this route has rendered and reset position.
+    const frame = requestAnimationFrame(() => posthog.resetScrollMeasurement());
+    return () => cancelAnimationFrame(frame);
+  }, [pathname, posthog]);
   const nav =
     person?.role === "employer"
       ? employerNav

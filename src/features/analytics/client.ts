@@ -9,6 +9,12 @@ let client: PostHog | undefined;
 let generation = 0;
 let active: Preferences = { analytics: false, replay: false };
 const facade = {
+  resetScrollMeasurement() {
+    // Pinned SDK 1.455.4 starts the next view before React commits hash-route
+    // content. The shell calls this after commit so old DOM offsets cannot
+    // inflate the new view. Keep the adaptation next to other SDK lifecycle code.
+    if (collectionAllowed().analytics) client?.scrollManager.resetContext();
+  },
   capture(name: string, properties?: Properties) {
     if (collectionAllowed().analytics) client?.capture(name, properties);
   },
@@ -43,7 +49,7 @@ export function startConsentRuntime() {
     instance.init(token, {
       ...policy,
       api_host: host,
-      disable_scroll_properties: true,
+      disable_scroll_properties: !next.analytics,
       autocapture: next.analytics ? policy.autocapture : false,
       capture_pageview: next.analytics ? policy.capture_pageview : false,
       capture_pageleave: next.analytics,
