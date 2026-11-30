@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import {
   Menu,
@@ -105,12 +105,14 @@ export function Shell() {
   const menuTrigger = useRef<HTMLButtonElement>(null);
   const main = useRef<HTMLElement>(null);
   const lastPath = useRef(pathname);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (lastPath.current !== pathname) {
       clearFeedback();
       main.current?.focus();
-      window.scrollTo(0, 0);
-      main.current?.closest<HTMLElement>("[data-app-shell]")?.scrollTo(0, 0);
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+      main.current
+        ?.closest<HTMLElement>("[data-app-shell]")
+        ?.scrollTo({ top: 0, left: 0, behavior: "instant" });
       lastPath.current = pathname;
     }
   }, [pathname, clearFeedback]);

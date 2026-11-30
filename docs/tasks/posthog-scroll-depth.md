@@ -25,3 +25,7 @@ Validation results are recorded after execution. These checks do not establish p
 - Production build and baseline participant-packet verification passed.
 - Playwright startup was blocked by the same localhost restriction; browser regressions must run in CI.
 - Review: retained native SPA lifecycle (no synthetic duplicate pageleaves), analytics/replay gating, restricted numeric fields and UUID linkage; no production deployment or project settings mutation.
+
+## CI follow-up
+
+The first CI run passed all 104 existing browser tests and caught scroll carryover in both new viewport tests. The shared shell used a passive effect and inherited smooth scrolling during route reset. Reset route scroll in a layout effect with explicit instant behavior so the SDK does not measure the old scroll position on the new screen. A follow-up CI run verifies the fix.
