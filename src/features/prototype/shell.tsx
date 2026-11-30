@@ -22,6 +22,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { currentPerson } from "./model";
 import { usePrototype } from "./store";
 import { cn } from "@/lib/utils";
+import { usePostHog } from "../analytics/client";
 const navigation = [
   { to: "/oferty", label: "Oferty" },
   { to: "/metodologia", label: "Metodologia" },
@@ -105,15 +106,7 @@ export function Shell() {
   const menuTrigger = useRef<HTMLButtonElement>(null);
   const main = useRef<HTMLElement>(null);
   const lastPath = useRef(pathname);
-  useLayoutEffect(() => {
-    // The shell owns route scroll/focus. Browser history restoration would race
-    // that reset and attribute a restored offset to the view being left.
-    const previous = window.history.scrollRestoration;
-    window.history.scrollRestoration = "manual";
-    return () => {
-      window.history.scrollRestoration = previous;
-    };
-  }, []);
+  const posthog = usePostHog();
   useLayoutEffect(() => {
     if (lastPath.current !== pathname) {
       clearFeedback();
@@ -125,6 +118,12 @@ export function Shell() {
       lastPath.current = pathname;
     }
   }, [pathname, clearFeedback]);
+  useLayoutEffect(() => {
+    // History autocapture flushes its pageview in a microtask. Reset the scroll
+    // baseline after that and after this route has rendered and reset position.
+    const frame = requestAnimationFrame(() => posthog.resetScrollMeasurement());
+    return () => cancelAnimationFrame(frame);
+  }, [pathname, posthog]);
   const nav =
     person?.role === "employer"
       ? employerNav

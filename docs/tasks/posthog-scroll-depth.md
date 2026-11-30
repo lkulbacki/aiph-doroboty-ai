@@ -29,3 +29,5 @@ Validation results are recorded after execution. These checks do not establish p
 ## CI follow-up
 
 The first CI run passed all 104 existing browser tests and caught scroll carryover in both new viewport tests. The shared shell used a passive effect and inherited smooth scrolling during route reset. Reset route scroll in a layout effect with explicit instant behavior so the SDK does not measure the old scroll position on the new screen. A follow-up CI run verifies the fix.
+
+Further CI isolated a deferred SDK scroll sample from the previous DOM. The shell now resets the pinned SDK scroll context on the next animation frame after route commit; native pageview linkage remains intact. Browser history restoration is unchanged.
